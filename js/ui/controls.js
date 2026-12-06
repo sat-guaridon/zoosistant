@@ -1,6 +1,7 @@
 import { html } from '../core/dom.js';
 import { icon } from '../core/icons.js';
-import { esc } from '../core/utils.js';
+import { esc, clamp } from '../core/utils.js';
+import { BREED_GROUPS, findBreed, sizeOf, WEIGHT_MIN, WEIGHT_MAX } from '../data/breeds.js';
 
 export const toggle = (value, path, label = 'Переключить') =>
   html`<button class="toggle ${value ? 'on' : ''}" data-act="toggle" data-arg="${path}" role="switch" aria-checked="${!!value}" aria-label="${esc(label)}"></button>`;
@@ -62,3 +63,100 @@ export const control = (label, value, input) => html`
     <div class="bt"><span>${esc(label)}</span><b class="num" data-out="${input.path}">${esc(value)}</b></div>
     ${slider(input.path, input.value, input.min, input.max, input.step)}
   </div>`;
+
+/* ---------- выпадающие списки ---------- */
+
+export const selectField = ({ id, value, groups, ariaLabel = 'Выбор' }) => html`
+  <div style="position:relative">
+    <select id="${id}" class="field" aria-label="${esc(ariaLabel)}"
+      style="appearance:none;-webkit-appearance:none;-moz-appearance:none;padding-right:42px;cursor:pointer;text-overflow:ellipsis">
+      ${groups.map((group) => html`
+        <optgroup label="${esc(group.label)}">
+          ${group.options.map((option) => html`<option value="${esc(option.value)}" ${option.value === value ? 'selected' : ''}>${esc(option.label)}</option>`)}
+        </optgroup>`)}
+    </select>
+    <span style="position:absolute;right:13px;top:50%;transform:translateY(-50%) rotate(90deg);color:var(--brand-deep);pointer-events:none;display:flex">${icon('chev', 16)}</span>
+  </div>`;
+
+export function breedGroupsForSelect(current) {
+  const groups = BREED_GROUPS.map((group) => ({
+    label: group.label,
+    options: group.breeds.map((breed) => ({
+      value: breed.name,
+      label: `${breed.name} · ${breed.min}–${breed.max} кг`
+    }))
+  }));
+  if (current && !findBreed(current)) {
+    groups.unshift({ label: 'Текущий выбор', options: [{ value: current, label: current }] });
+  }
+  return groups;
+}
+
+export const breedSelect = ({ id = 'breed-select', value }) =>
+  selectField({ id, value, groups: breedGroupsForSelect(value), ariaLabel: 'Порода собаки' });
+
+/* ---------- вес до 100 кг ---------- */
+
+export const fmtKg = (value) =>
+  Number(value || 0).toLocaleString('ru-RU', { maximumFractionDigits: 1 });
+
+export const weightField = ({ id = 'weight', value = 12 }) => html`
+  <div class="bt sm mt16">
+    <span>Вес</span>
+    <b class="num" id="${id}-out" style="font-size:17px">${fmtKg(value)} кг</b>
+  </div>
+  <input class="slider" type="range" id="${id}-range" value="${value}"
+    min="${WEIGHT_MIN}" max="${WEIGHT_MAX}" step="0.5" aria-label="Вес собаки, кг">
+  <div class="row g8 mt8">
+    <input class="field" id="${id}-num" type="number" inputmode="decimal"
+      style="width:110px;flex:0 0 auto;text-align:center"
+      value="${value}" min="${WEIGHT_MIN}" max="${WEIGHT_MAX}" step="0.1" aria-label="Точный вес, кг">
+    <span class="tag mute" id="${id}-size">—</span>
+    <span class="f1 xs mut" style="text-align:right">до 100 кг</span>
+  </div>`;
+
+export function mountWeightField(scope, id, initial, onChange) {
+  const range = scope.querySelector('#' + id + '-range');
+  const num = scope.querySelector('#' + id + '-num');
+  const out = scope.querySelector('#' + id + '-out');
+  const size = scope.querySelector('#' + id + '-size');
+  if (!range || !num || !out || !size) {
+    return { set() {}, get: () => Number(initial) || WEIGHT_MIN, destroy() {} };
+  }
+
+  let value = clamp(Number(initial) || WEIGHT_MIN, WEIGHT_MIN, WEIGHT_MAX);
+
+  const paint = (raw, source) => {
+    const next = clamp(Math.round((Number(raw) || WEIGHT_MIN) * 10) / 10, WEIGHT_MIN, WEIGHT_MAX);
+    value = next;
+    if (source !== 'range') range.value = String(next);
+    if (source !== 'num') num.value = String(next);
+    out.textContent = fmtKg(next) + ' кг';
+    const info = sizeOf(next);
+    size.textContent = info.label + ' собака';
+    size.className = 'tag ' + info.tone;
+    if (onChange) onChange(next);
+  };
+
+  const onRange = () => paint(range.value, 'range');
+  const onNum = () => {
+    const parsed = parseFloat(num.value);
+    if (!Number.isNaN(parsed)) paint(parsed, 'num');
+  };
+  const onBlur = () => paint(value, 'blur');
+
+  range.addEventListener('input', onRange);
+  num.addEventListener('input', onNum);
+  num.addEventListener('blur', onBlur);
+  paint(value, 'init');
+
+  return {
+    set(next) { paint(next, 'ext'); },
+    get() { return value; },
+    destroy() {
+      range.removeEventListener('input', onRange);
+      num.removeEventListener('input', onNum);
+      num.removeEventListener('blur', onBlur);
+    }
+  };
+}
