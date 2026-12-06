@@ -1,0 +1,88 @@
+/* Режим установленного приложения (iOS standalone / Android PWA) */
+
+html[data-standalone="yes"],
+html[data-standalone="yes"] body{
+  position:fixed; inset:0; width:100%; height:100%;
+  overflow:hidden; overscroll-behavior:none;
+}
+html[data-standalone="yes"] body{ background:var(--bg) }
+html[data-standalone="yes"] .ambient{ display:none }
+html[data-standalone="yes"] .desktop-hint{ display:none }
+html[data-standalone="yes"] #app{
+  width:100%; max-width:none; height:var(--app-h,100dvh);
+  border:0; border-radius:0; box-shadow:none;
+}
+html[data-standalone="yes"] #app{
+  -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+}
+html[data-standalone="yes"] input,
+html[data-standalone="yes"] textarea,
+html[data-standalone="yes"] .article,
+html[data-standalone="yes"] .msg,
+html[data-standalone="yes"] code{
+  -webkit-user-select:text; user-select:text; -webkit-touch-callout:default;
+}
+html[data-standalone="yes"] .view{ overscroll-behavior-y:contain }
+
+@media (min-width:768px){
+  html[data-standalone="yes"] body{ background:var(--bg-2) }
+  html[data-standalone="yes"] .ambient{ display:block }
+  html[data-standalone="yes"] #app{ max-width:480px; margin:0 auto }
+}
+
+@media (display-mode: standalone){
+  body{ overscroll-behavior:none }
+  .desktop-hint{ display:none }
+}
+
+/* Клавиатура */
+html.kb-open .tabbar{ display:none }
+html.kb-open .view{ padding-bottom:16px }
+html.kb-open .sheet{ max-height:calc(100% - var(--kb,0px) - 10px) }
+html.kb-open #toasts{ display:none }
+
+/* Баннер «На экран Домой» */
+.install-banner{
+  position:absolute; left:12px; right:12px;
+  bottom:calc(var(--tab) + var(--safe-b) + 10px);
+  z-index:70; display:flex; align-items:center; gap:10px;
+  padding:12px 12px 12px 14px; border-radius:var(--r-l);
+  background:var(--surface); box-shadow:var(--sh-2);
+  border:1px solid var(--brand-soft);
+  animation:riseIn .4s var(--spring) both;
+}
+.install-banner.out{ animation:toastOut .24s var(--ease) forwards }
+.install-banner .ib-mark{
+  width:38px; height:38px; flex:0 0 auto; border-radius:11px;
+  background:var(--grad-brand); color:#fff;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 6px 14px var(--brand-glow);
+}
+.install-banner .ib-text{ flex:1 1 auto; min-width:0 }
+.install-banner .ib-text b{ display:block; font-size:13px; font-weight:800; letter-spacing:-.01em }
+.install-banner .ib-text span{ display:block; font-size:11px; color:var(--muted); line-height:1.35; margin-top:2px }
+.install-banner .ib-close{
+  width:28px; height:28px; flex:0 0 auto; border-radius:9px;
+  background:var(--surface-3); color:var(--muted);
+  display:flex; align-items:center; justify-content:center;
+}
+
+.install-steps{ counter-reset:step }
+.install-step{
+  display:flex; gap:12px; align-items:flex-start;
+  padding:12px 0; border-bottom:1px solid var(--line);
+}
+.install-step:last-child{ border-bottom:0 }
+.install-step .num{
+  width:26px; height:26px; flex:0 0 auto; border-radius:99px;
+  background:var(--brand-soft); color:var(--brand-ink);
+  display:flex; align-items:center; justify-content:center;
+  font-size:12px; font-weight:800;
+}
+.install-step .txt{ flex:1 1 auto; min-width:0; font-size:13px; line-height:1.45 }
+.install-step .txt b{ font-weight:700 }
+.share-glyph{
+  display:inline-flex; vertical-align:-4px; margin:0 3px;
+  width:20px; height:20px; align-items:center; justify-content:center;
+  border-radius:6px; background:var(--blue-soft); color:var(--blue-deep);
+}
