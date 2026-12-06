@@ -1,19 +1,25 @@
 import { html } from '../core/dom.js';
 import { CORGI_SVG, icon } from '../core/icons.js';
-import { S, isPremium } from '../core/store.js';
-import { esc } from '../core/utils.js';
-import { row, tag } from '../ui/controls.js';
+import { S, save, isPremium } from '../core/store.js';
+import { esc, clamp } from '../core/utils.js';
+import { row, tag, breedSelect, weightField, mountWeightField } from '../ui/controls.js';
 import { dd } from '../core/format.js';
-import { openSheet } from '../ui/sheet.js';
+import { openSheet, closeSheet } from '../ui/sheet.js';
+import { toast } from '../ui/toast.js';
+import { refresh } from '../core/router.js';
 import { unreadCount } from '../core/events.js';
+import { Audio2 } from '../core/audio.js';
+import { findBreed, breedMiddle, sizeOf, normalizeBreed, BREED_COUNT } from '../data/breeds.js';
 
 export default {
   id: 'profile',
   title: 'Профиль',
   subtitle: 'Анна · Минск',
   tab: 4,
+
   view() {
     const unread = unreadCount();
+    const size = sizeOf(S.dog.weight);
     return html`
       <div class="stagger">
         <div class="card">
@@ -25,11 +31,18 @@ export default {
             </div>
             ${isPremium() ? tag('Premium', 'amber', 'crown') : html`<button class="btn sm soft" data-act="go" data-arg="subscription">30 дней</button>`}
           </div>
-          <div class="row g8 mt12" style="border-top:1px solid var(--line);padding-top:12px">
-            <span style="width:36px;height:36px;position:relative;flex:0 0 auto">${CORGI_SVG}</span>
-            <div class="f1 sm b">${esc(S.dog.name)}</div>
-            <button class="btn sm secondary" data-act="addPet">${icon('plus', 14)} Питомец</button>
-          </div>
+
+          <button class="lrow mt12" style="border-top:1px solid var(--line);border-bottom:0;padding-top:12px" data-act="editPet">
+            <span style="width:40px;height:40px;position:relative;flex:0 0 auto">${CORGI_SVG}</span>
+            <span class="f1">
+              <span class="b sm" style="display:block">${esc(S.dog.name)}</span>
+              <span class="xs mut break">${esc(S.dog.breed)} · ${S.dog.age} г. · ${S.dog.weight} кг</span>
+            </span>
+            ${tag(size.label, size.tone)}
+            <span class="chev">${icon('edit', 17)}</span>
+          </button>
+
+          <button class="btn sm secondary block mt8" data-act="addPet">${icon('plus', 14)} Добавить питомца</button>
         </div>
 
         <div class="section">Подписка и покупки</div>
@@ -65,7 +78,113 @@ export default {
         </div>
       </div>`;
   },
+
   actions: {
+    editPet() {
+      const draft = {
+        name: S.dog.name,
+        breed: normalizeBreed(S.dog.breed),
+        age: S.dog.age,
+        weight: S.dog.weight
+      };
+
+      openSheet({
+        title: 'Профиль питомца',
+        body: html`
+          <div class="b sm mb8">Кличка</div>
+          <input class="field" id="pet-name" value="${esc(draft.name)}" maxlength="24">
+
+          <div class="bt sm mt16 mb8"><span>Порода</span><span class="xs mut">${BREED_COUNT} пород</span></div>
+          ${breedSelect({ id: 'pet-breed', value: draft.breed })}
+          <div class="mt8" id="pet-hint"></div>
+
+          <div class="bt sm mt16">
+            <span>Возраст</span>
+            <span class="stepper">
+              <button id="pet-age-minus" aria-label="Уменьшить возраст">${icon('minus', 15)}</button>
+              <b class="num" id="pet-age-out">${draft.age} г.</b>
+              <button id="pet-age-plus" aria-label="Увеличить возраст">${icon('plus', 15)}</button>
+            </span>
+          </div>
+
+          ${weightField({ id: 'pet-weight', value: draft.weight })}
+
+          <button class="btn primary block mt16" id="pet-save">Сохранить</button>
+          <p class="xs mut mt8 center">Пороги пульса и порция лакомства пересчитываются под вес и породу</p>`,
+
+        onMount(panel) {
+          const nameInput = panel.querySelector('#pet-name');
+          const select = panel.querySelector('#pet-breed');
+          const hint = panel.querySelector('#pet-hint');
+          const ageOut = panel.querySelector('#pet-age-out');
+
+          const paintHint = () => {
+            const breed = findBreed(draft.breed);
+            if (!breed) {
+              hint.innerHTML = '<div class="xs mut">Порода не выбрана — укажите вес вручную</div>';
+              return;
+            }
+            const size = sizeOf(draft.weight);
+            const outside = draft.weight < breed.min || draft.weight > breed.max;
+            hint.innerHTML = html`
+              <div class="row g6 wrap">
+                ${tag(`Типичный вес: ${breed.min}–${breed.max} кг`, 'brand')}
+                ${tag(size.label, size.tone)}
+                <button class="btn sm soft" id="pet-mid">Подставить средний</button>
+              </div>
+              ${outside ? html`<div class="xs mt8" style="color:var(--amber-deep)">Вес отличается от типичного для породы — ИИ учтёт индивидуальные особенности.</div>` : ''}`;
+            const mid = hint.querySelector('#pet-mid');
+            if (mid) {
+              mid.addEventListener('click', () => {
+                const value = breedMiddle(draft.breed);
+                if (value != null) { weight.set(value); Audio2.tap(); }
+              });
+            }
+          };
+
+          const weight = mountWeightField(panel, 'pet-weight', draft.weight, (value) => {
+            draft.weight = value;
+            paintHint();
+          });
+
+          select.value = draft.breed;
+          select.addEventListener('change', () => {
+            draft.breed = select.value;
+            const breed = findBreed(draft.breed);
+            if (breed && (draft.weight < breed.min || draft.weight > breed.max)) {
+              weight.set(breedMiddle(draft.breed));
+            }
+            paintHint();
+            Audio2.tap();
+          });
+
+          const setAge = (delta) => {
+            draft.age = clamp(draft.age + delta, 0, 20);
+            ageOut.textContent = draft.age + ' г.';
+            Audio2.tap();
+          };
+          panel.querySelector('#pet-age-minus').addEventListener('click', () => setAge(-1));
+          panel.querySelector('#pet-age-plus').addEventListener('click', () => setAge(1));
+
+          paintHint();
+
+          panel.querySelector('#pet-save').addEventListener('click', () => {
+            const name = nameInput.value.trim();
+            S.dog.name = name || S.dog.name;
+            S.dog.breed = select.value;
+            S.dog.age = draft.age;
+            S.dog.weight = clamp(weight.get(), 1, 100);
+            save();
+            weight.destroy();
+            closeSheet();
+            Audio2.success();
+            refresh();
+            toast(`${S.dog.name}: ${S.dog.breed}, ${S.dog.weight} кг`, { icon: 'paw' });
+          });
+        }
+      });
+    },
+
     addPet() {
       openSheet({
         title: 'Второй питомец',
