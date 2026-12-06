@@ -1,19 +1,34 @@
 import { html } from '../core/dom.js';
 import { icon } from '../core/icons.js';
 import { S } from '../core/store.js';
-import { toggle, control, tag } from '../ui/controls.js';
+import { toggle, control, tag, row } from '../ui/controls.js';
 import { exportJson } from '../core/share.js';
 import { globalActions } from '../core/actions.js';
 import { toast } from '../ui/toast.js';
+import { openInstallSheet, isStandalone } from '../core/pwa.js';
 
 export default {
   id: 'settings',
   title: 'Настройки',
   subtitle: 'Приложение и демо',
   back: true,
+
   view() {
+    const installed = isStandalone();
     return html`
       <div class="stagger">
+        <div class="card ${installed ? 'brand' : 'warm'}">
+          <div class="row g12">
+            <span class="lico" style="width:44px;height:44px;border-radius:14px;background:${installed ? 'var(--surface)' : 'var(--grad-brand)'};color:${installed ? 'var(--brand-deep)' : '#fff'}">${icon('paw', 22)}</span>
+            <div class="f1">
+              <div class="b sm">${installed ? 'Приложение установлено' : 'Установить на телефон'}</div>
+              <div class="xs mut">${installed ? 'Запускается без браузера и работает офлайн' : 'Иконка на экране «Домой», полный экран, офлайн'}</div>
+            </div>
+            ${installed ? tag('Активно', 'lime', 'check') : ''}
+          </div>
+          ${installed ? '' : html`<button class="btn primary block mt12" data-act="install">${icon('download', 18)} Добавить на экран «Домой»</button>`}
+        </div>
+
         <div class="card">
           <div class="b sm mb8">Уведомления</div>
           ${[
@@ -37,12 +52,16 @@ export default {
           <div class="xs mut">Ускоряет жизнь станции: события, пульс и сценарии</div>
         </div>
 
-        <button class="btn secondary block" data-act="exportData">${icon('download', 18)} Экспорт данных</button>
-        <button class="btn secondary block mt8" data-act="refreshApp">${icon('refresh', 18)} Обновить приложение</button>
-        <button class="btn danger block mt8" data-act="resetDemo">${icon('trash', 18)} Сбросить демо</button>
+        <div class="card flush">
+          ${row({ iconName: 'download', tone: 'blue', title: 'Экспорт данных', sub: 'JSON со всем профилем питомца', act: 'exportData' })}
+          ${row({ iconName: 'refresh', tone: 'brand', title: 'Обновить приложение', sub: 'Снять кэш и загрузить свежую версию', act: 'refreshApp' })}
+          ${row({ iconName: 'trash', tone: 'coral', title: 'Сбросить демо', sub: 'Вернуться к первому запуску', act: 'resetDemo' })}
+        </div>
       </div>`;
   },
+
   actions: {
+    install() { openInstallSheet(); },
     exportData() { exportJson(); },
     resetDemo() { globalActions.resetDemo(); },
     async refreshApp() {
