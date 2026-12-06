@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F2F5F7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zoosistant">
+<meta name="description" content="Zoosistant — умная станция для собак: автономное распознавание тревоги, голос хозяина и Отчёт о тишине.">
+<title>Zoosistant — спокойствие, пока вас нет</title>
+<link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+<link rel="apple-touch-icon" href="./assets/icon.svg">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="stylesheet" href="./styles/tokens.css">
+<link rel="stylesheet" href="./styles/base.css">
+<link rel="stylesheet" href="./styles/layout.css">
+<link rel="stylesheet" href="./styles/components.css">
+<link rel="stylesheet" href="./styles/screens.css">
+<link rel="stylesheet" href="./styles/motion.css">
+</head>
+<body>
+<div class="ambient" aria-hidden="true"><i class="amb a1"></i><i class="amb a2"></i><i class="amb a3"></i></div>
+
+<div id="app">
+  <header id="header" class="hdr"></header>
+  <main id="view" class="view"></main>
+  <nav id="tabbar" class="tabbar" aria-label="Основная навигация"></nav>
+  <div id="sheets"></div>
+  <div id="dialogs"></div>
+  <div id="toasts" aria-live="polite"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <div id="splash">
+    <svg width="92" height="92" viewBox="0 0 100 100" aria-hidden="true">
+      <circle class="splash-ring" cx="50" cy="50" r="34" fill="none" stroke="#0FB5A6" stroke-width="3"/>
+      <g fill="#0FB5A6"><ellipse cx="50" cy="63" rx="17" ry="14"/><ellipse cx="29" cy="43" rx="7.5" ry="9.5"/><ellipse cx="43" cy="33" rx="7" ry="9.5"/><ellipse cx="57" cy="33" rx="7" ry="9.5"/><ellipse cx="71" cy="43" rx="7.5" ry="9.5"/></g>
+      <path d="M32 63h6l3-7 4 14 4-9 3 4h16" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="splash-word">Zoos<i>istant</i></div>
+    <div class="splash-tag">Спокойствие, пока вас нет</div>
+    <div class="splash-bar"><i></i></div>
+  </div>
+</div>
+
+<p class="desktop-hint"><b>Zoosistant</b>Прототип рассчитан на смартфон. Откройте ссылку с телефона или сузьте окно браузера.</p>
+
+<script>
+(function () {
+  var shown = false;
+  function clean(s) { return String(s == null ? '' : s).replace(/[<>&]/g, ''); }
+  function show(msg, where) {
+    if (shown) return;
+    shown = true;
+    var s = document.getElementById('splash');
+    if (!s) return;
+    s.classList.remove('off');
+    s.innerHTML =
+      '<div style="padding:20px;text-align:center;max-width:390px">' +
+      '<div style="font:800 15px -apple-system,Segoe UI,Roboto,sans-serif;color:#D93B40;margin-bottom:8px">Ошибка запуска</div>' +
+      '<div style="font:600 12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#D93B40;word-break:break-word">' + clean(msg) + '</div>' +
+      (where ? '<div style="margin-top:10px;font:700 12px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#14202B;word-break:break-all">' + clean(where) + '</div>' : '') +
+      '<div style="margin-top:12px;font:500 12px -apple-system,Segoe UI,Roboto,sans-serif;color:#75838F">Ctrl+Shift+R — перезагрузка без кэша</div>' +
+      '</div>';
+  }
+  window.addEventListener('error', function (e) {
+    if (e && e.target && e.target.tagName === 'SCRIPT') { show('Не загрузился модуль', e.target.src); return; }
+    if (e && e.filename && e.filename.indexOf(location.host) === -1) return;
+    show(e && e.message, (e && e.filename ? e.filename.split('/').slice(-2).join('/') : '') + ':' + (e && e.lineno || '?') + ':' + (e && e.colno || '?'));
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) {
+    show((e.reason && e.reason.message) || e.reason, '');
+  });
+  setTimeout(function () {
+    var v = document.getElementById('view');
+    if (!shown && (!v || !v.innerHTML.trim())) show('Модули не выполнились', 'Консоль → фильтр: localhost');
+  }, 3000);
+})();
+</script>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

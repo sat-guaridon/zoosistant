@@ -1,0 +1,16 @@
+{
+  "name": "Zoosistant — умная станция для собак",
+  "short_name": "Zoosistant",
+  "description": "Автономное распознавание тревоги у собаки, голос хозяина и Отчёт о тишине.",
+  "lang": "ru",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F2F5F7",
+  "theme_color": "#0FB5A6",
+  "icons": [
+    { "src": "./assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./assets/icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

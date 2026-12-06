@@ -1,0 +1,63 @@
+.ambient{position:fixed;inset:0;overflow:hidden;pointer-events:none;background:var(--bg-2)}
+.amb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.75}
+.a1{width:52vw;height:52vw;left:-8vw;top:-10vw;background:#BFF0E7}
+.a2{width:46vw;height:46vw;right:-10vw;bottom:-12vw;background:#FFE2B8}
+.a3{width:38vw;height:38vw;right:6vw;top:-8vw;background:#DCD3FF}
+
+#app{
+  position:relative; z-index:1; width:100%; max-width:430px;
+  height:100vh; height:100dvh; background:var(--bg);
+  display:flex; flex-direction:column; overflow:hidden; isolation:isolate;
+}
+.desktop-hint{display:none}
+@media (min-width:768px){
+  #app{height:min(900px,94dvh);border-radius:38px;border:1px solid #fff;box-shadow:0 40px 90px rgba(16,28,38,.28)}
+  .desktop-hint{display:block;position:fixed;left:24px;bottom:24px;max-width:250px;background:#fff;border-radius:18px;padding:14px 16px;box-shadow:var(--sh-1);font-size:13px;color:var(--ink-2);z-index:2}
+  .desktop-hint b{display:block;font-size:15px;color:var(--ink);margin-bottom:4px}
+}
+
+.hdr{
+  flex:0 0 auto; display:flex; align-items:center; gap:8px;
+  min-height:calc(var(--hdr) + var(--safe-t)); padding:var(--safe-t) 12px 0;
+  background:rgba(242,245,247,.88); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+  border-bottom:1px solid transparent; transition:border-color .2s; z-index:20;
+}
+.hdr.scrolled{border-bottom-color:var(--line)}
+.hdr-title{flex:1 1 auto;min-width:0}
+.hdr-title .sub{display:block;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hdr-title .main{display:block;font-size:18px;font-weight:800;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hdr-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+
+.view{
+  flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior-y:contain;
+  padding:12px 16px 24px; -webkit-overflow-scrolling:touch;
+}
+.view.enter{animation:viewIn .3s var(--ease)}
+
+.tabbar{
+  flex:0 0 auto; position:relative; display:grid; grid-template-columns:repeat(5,minmax(0,1fr));
+  height:calc(var(--tab) + var(--safe-b)); padding-bottom:var(--safe-b);
+  background:rgba(255,255,255,.92); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+  border-top:1px solid var(--line); z-index:20;
+}
+.tabbar.off{display:none}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);font-size:10px;font-weight:700;padding-top:5px;transition:color .2s;min-width:0}
+.tab span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tab.on{color:var(--brand-deep)}
+.tab .ic{transition:transform .3s var(--spring)}
+.tab.on .ic{transform:translateY(-1px) scale(1.08)}
+.tab-pill{position:absolute;top:6px;left:0;width:20%;height:36px;display:flex;justify-content:center;pointer-events:none;transition:transform .3s var(--ease)}
+.tab-pill i{width:54px;height:36px;border-radius:99px;background:var(--brand-soft)}
+
+#sheets,#dialogs{position:absolute;inset:0;z-index:60;display:none}
+#sheets.on,#dialogs.on{display:block}
+#toasts{position:absolute;left:12px;right:12px;top:calc(var(--hdr) + var(--safe-t) + 6px);z-index:80;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#fx{position:absolute;inset:0;z-index:90;pointer-events:none}
+
+#splash{position:absolute;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--grad-hero);transition:opacity .5s var(--ease),visibility .5s}
+#splash.off{opacity:0;visibility:hidden}
+.splash-word{font-size:30px;font-weight:800;letter-spacing:-.035em}
+.splash-word i{font-style:normal;color:var(--brand)}
+.splash-tag{font-size:13px;font-weight:600;color:var(--muted)}
+.splash-bar{width:120px;height:4px;border-radius:99px;background:var(--surface-3);overflow:hidden}
+.splash-bar i{display:block;height:100%;width:40%;border-radius:99px;background:var(--grad-brand);animation:splashRun 1.1s var(--ease) infinite}
